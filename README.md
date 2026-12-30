@@ -195,6 +195,54 @@ Triggers:
 
 ## Deployment
 
+### Option 1: Vercel (Both Frontend & Backend)
+
+#### Prerequisites
+- Vercel account
+- Neon PostgreSQL database
+- Cloudflare R2 bucket
+
+#### Backend on Vercel
+1. **Import the repository** in Vercel, set **Root Directory** to `backend`
+2. **Build & Output Settings**:
+   - Build Command: `npm install`
+   - Output Directory: (leave empty)
+3. **Environment Variables** (add in Vercel dashboard):
+   ```
+   DATABASE_URL=postgresql://user:pass@ep-xxx.neon.tech/db?sslmode=require
+   JWT_SECRET=your-64-char-secret
+   JWT_EXPIRES_IN=7d
+   FRONTEND_URL=https://your-frontend.vercel.app
+   R2_ACCOUNT_ID=your-r2-account-id
+   R2_ACCESS_KEY_ID=your-r2-access-key
+   R2_SECRET_ACCESS_KEY=your-r2-secret-key
+   R2_BUCKET_NAME=exambank-papers
+   R2_PUBLIC_URL=https://pub-xxx.r2.dev
+   NODE_ENV=production
+   ```
+4. **Deploy** - Vercel will detect `@vercel/node` and use `src/vercel.js` entry point
+
+#### Frontend on Vercel
+1. **Import the repository** in Vercel, set **Root Directory** to `frontend`
+2. **Build & Output Settings**:
+   - Framework Preset: Vite
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+3. **Environment Variables**:
+   ```
+   VITE_API_URL=https://your-backend.vercel.app
+   ```
+4. **Deploy** - Vercel will use `vercel.json` for SPA rewrites
+
+#### Post-Deploy
+1. Copy the frontend URL (e.g., `https://exambank-frontend.vercel.app`)
+2. Update backend's `FRONTEND_URL` to match
+3. Update R2 CORS policy to allow your frontend domain
+
+---
+
+### Option 2: Traditional (Render + Netlify/Vercel)
+
 ### Backend (Render)
 1. Create new Web Service
 2. Connect repository
