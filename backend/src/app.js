@@ -50,3 +50,5 @@ app.use((req, res) => {
 
 // Error handler (must be last)
 app.use(errorHandler);
+
+export default app;
