@@ -91,7 +91,12 @@ export function Login() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="password" className="form-label">Password</label>
+                <div className="flex items-center justify-between" style={{ marginBottom: '0.375rem' }}>
+                  <label htmlFor="password" className="form-label" style={{ marginBottom: 0 }}>Password</label>
+                  <Link to="/forgot-password" className="text-sm font-medium text-amber">
+                    Forgot password?
+                  </Link>
+                </div>
                 <PasswordInput
                   id="password"
                   value={password}

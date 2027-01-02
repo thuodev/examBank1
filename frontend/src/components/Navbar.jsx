@@ -205,6 +205,8 @@ function getPageTitle(pathname) {
   if (pathname === '/leaderboard') return 'Leaderboard';
   if (pathname === '/login') return 'Login';
   if (pathname === '/register') return 'Sign Up';
+  if (pathname === '/forgot-password') return 'Forgot Password';
+  if (pathname === '/reset-password') return 'Reset Password';
   if (pathname === '/profile' || pathname.startsWith('/profile/')) return 'Profile';
   if (pathname === '/admin') return 'Admin';
   return 'ExamBank';

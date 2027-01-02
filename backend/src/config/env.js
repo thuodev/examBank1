@@ -36,5 +36,9 @@ export const env = {
     maxSize: 25 * 1024 * 1024, // 25 MB
     allowedMimeTypes: ['application/pdf'],
     pendingPrefix: 'pending/'
+  },
+  email: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    from: process.env.EMAIL_FROM || 'ExamBank <onboarding@resend.dev>',
   }
 };

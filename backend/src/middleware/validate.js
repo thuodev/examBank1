@@ -37,6 +37,18 @@ export const schemas = {
     password: Joi.string().required(),
   }),
 
+  forgotPassword: Joi.object({
+    email: Joi.string().email().required(),
+  }),
+
+  resetPassword: Joi.object({
+    token: Joi.string().min(32).max(256).required(),
+    password: Joi.string().min(8).max(128).pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/).required()
+      .messages({
+        'string.pattern.base': 'Password must contain at least one uppercase letter, one lowercase letter, and one number',
+      }),
+  }),
+
   // Departments
   createDepartment: Joi.object({
     name: Joi.string().min(2).max(100).required(),

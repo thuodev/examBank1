@@ -1,8 +1,28 @@
 // Auth controller
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { createUser, findUserByEmail, verifyPassword, getUserStats } from '../models/user.js';
+import {
+  createUser,
+  findUserByEmail,
+  verifyPassword,
+  getUserStats,
+  createPasswordResetToken,
+  consumePasswordResetToken,
+} from '../models/user.js';
+import { sendPasswordResetEmail } from '../services/emailService.js';
 import { env } from '../config/env.js';
-import { AuthenticationError, ConflictError } from '../middleware/errorHandler.js';
+import { AppError, AuthenticationError, ConflictError } from '../middleware/errorHandler.js';
+
+function getPrimaryFrontendUrl() {
+  return env.frontendUrl
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .find(Boolean);
+}
+
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
 
 export const authController = {
   async register(req, res, next) {
@@ -73,6 +93,61 @@ export const authController = {
           role: user.role,
         },
         token,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async forgotPassword(req, res, next) {
+    try {
+      const { email } = req.body;
+      const normalizedEmail = email.trim().toLowerCase();
+      const genericMessage =
+        "If an account with that email exists, we've sent a password reset link.";
+
+      const user = await findUserByEmail(normalizedEmail);
+      if (!user) {
+        return res.json({ message: genericMessage });
+      }
+
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = hashResetToken(rawToken);
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+      await createPasswordResetToken(user.id, tokenHash, expiresAt);
+
+      const frontendUrl = getPrimaryFrontendUrl();
+      const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+      await sendPasswordResetEmail({
+        to: user.email,
+        displayName: user.display_name,
+        resetUrl,
+      });
+
+      res.json({ message: genericMessage });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async resetPassword(req, res, next) {
+    try {
+      const { token, password } = req.body;
+      const tokenHash = hashResetToken(token);
+
+      const userId = await consumePasswordResetToken(tokenHash, password);
+      if (!userId) {
+        throw new AppError(
+          'This password reset link is invalid or has expired. Please request a new one.',
+          400,
+          'INVALID_RESET_TOKEN'
+        );
+      }
+
+      res.json({
+        message: 'Password reset successfully. You can now sign in with your new password.',
       });
     } catch (err) {
       next(err);
