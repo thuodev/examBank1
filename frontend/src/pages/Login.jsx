@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { PasswordInput } from '../components/PasswordInput';
 
 export function Login() {
   const navigate = useNavigate();
@@ -91,9 +92,8 @@ export function Login() {
 
               <div className="form-group">
                 <label htmlFor="password" className="form-label">Password</label>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={`form-input ${errors.password ? 'error' : ''}`}
