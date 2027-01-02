@@ -5,6 +5,7 @@ import { authApi } from '../api/auth';
 import { departmentsApi } from '../api/departments';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { PasswordInput } from '../components/PasswordInput';
 
 export function Register() {
   const navigate = useNavigate();
@@ -151,9 +152,8 @@ export function Register() {
 
               <div className="form-group">
                 <label htmlFor="password" className="form-label">Password</label>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
@@ -168,9 +168,8 @@ export function Register() {
 
               <div className="form-group">
                 <label htmlFor="confirmPassword" className="form-label">Confirm Password</label>
-                <input
+                <PasswordInput
                   id="confirmPassword"
-                  type="password"
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
