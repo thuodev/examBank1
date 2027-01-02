@@ -1,6 +1,6 @@
 // Upload page
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { papersApi } from '../api/papers';
 import { coursesApi } from '../api/courses';
 import { departmentsApi } from '../api/departments';
@@ -38,6 +38,7 @@ export function Upload() {
   const [loadingCourses, setLoadingCourses] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState(null);
   const [showMergeModal, setShowMergeModal] = useState(false);
   const [merging, setMerging] = useState(false);
 
@@ -126,6 +127,7 @@ export function Upload() {
 
     setFiles(validFiles);
     setFileError('');
+    setUploadError(null);
     setMergedPdf(null); // Reset merged PDF
   };
 
@@ -206,13 +208,17 @@ export function Upload() {
       const { uploadUrl, key } = urlRes.data;
 
       // Upload to R2
-      await fetch(uploadUrl, {
+      const uploadRes = await fetch(uploadUrl, {
         method: 'PUT',
         headers: {
           'Content-Type': file.type,
         },
         body: file,
       });
+
+      if (!uploadRes.ok) {
+        throw new Error(`Storage returned HTTP ${uploadRes.status}`);
+      }
 
       return key;
     } catch (err) {
@@ -260,6 +266,7 @@ export function Upload() {
     const fileToUpload = mergedPdf || files[0];
     setUploading(true);
     setUploadProgress(0);
+    setUploadError(null);
 
     try {
       // Step 1: Upload to R2
@@ -274,14 +281,22 @@ export function Upload() {
       toast.success('Paper uploaded successfully!');
       navigate('/browse');
     } catch (err) {
-      if (err.message.includes('DUPLICATE_PAPER') || err.response?.data?.error === 'CONFLICT') {
-        const existingId = err.response?.data?.details?.existingPaperId;
-        toast.error('This paper already exists in the database');
-        if (existingId) {
-          setTimeout(() => navigate(`/papers/${existingId}`), 2000);
-        }
+      const apiError = err.response?.data?.error;
+      const apiMessage = err.response?.data?.message;
+      const isDuplicate =
+        apiError === 'DUPLICATE_PAPER' ||
+        apiError === 'CONFLICT' ||
+        err.response?.status === 409;
+
+      if (isDuplicate) {
+        const existingPaperId = err.response?.data?.details?.existingPaperId || null;
+        const message = 'This exact paper has already been uploaded to ExamBank.';
+        setUploadError({ type: 'duplicate', message, existingPaperId });
+        toast.warning(message, 7000);
       } else {
-        toast.error(err.message || 'Upload failed');
+        const message = apiMessage || err.message || 'Upload failed';
+        setUploadError({ type: 'error', message, existingPaperId: null });
+        toast.error(message, 7000);
       }
     } finally {
       setUploading(false);
@@ -511,14 +526,14 @@ export function Upload() {
                 </div>
 
                 <div className="flex items-end">
-                  <label className="flex items-center gap-2 cursor-pointer w-full">
+                  <label className="flex items-center gap-2 cursor-pointer" style={{ minHeight: '48px', marginBottom: 0 }}>
                     <input
                       type="checkbox"
                       checked={formData.hasSolutions}
                       onChange={(e) => setFormData(prev => ({ ...prev, hasSolutions: e.target.checked }))}
-                      className="w-4 h-4 text-amber border-gray-300 rounded focus:ring-amber"
+                      style={{ width: '20px', height: '20px', minHeight: '20px', padding: 0, flexShrink: 0 }}
                     />
-                    <span className="text-sm font-medium">Has Solutions</span>
+                    <span className="text-sm font-medium" style={{ whiteSpace: 'nowrap' }}>Has Solutions</span>
                   </label>
                 </div>
               </div>
@@ -549,7 +564,7 @@ export function Upload() {
                     <div>
                       <p className="font-medium">{mergedPdf?.name || files[0]?.name}</p>
                       <p className="text-sm text-gray-500">
-                        {(mergedPdf?.size || files[0]?.size || 0) / 1024 / 1024} MB
+                        {((mergedPdf?.size || files[0]?.size || 0) / 1024 / 1024).toFixed(2)} MB
                       </p>
                     </div>
                   </div>
@@ -562,6 +577,29 @@ export function Upload() {
                   </button>
                 </div>
               </div>
+
+              {uploadError && (
+                <div
+                  className={`alert ${uploadError.type === 'duplicate' ? 'alert-warning' : 'alert-error'}`}
+                  role="alert"
+                  style={{ marginBottom: '1rem' }}
+                >
+                  <p className="font-medium" style={{ marginBottom: uploadError.existingPaperId ? '0.5rem' : 0 }}>
+                    {uploadError.type === 'duplicate' ? 'Duplicate paper detected' : 'Upload failed'}
+                  </p>
+                  <p className="text-sm" style={{ marginBottom: uploadError.existingPaperId ? '0.75rem' : 0 }}>
+                    {uploadError.message}
+                  </p>
+                  {uploadError.existingPaperId && (
+                    <Link
+                      to={`/papers/${uploadError.existingPaperId}`}
+                      className="btn btn-outline btn-sm"
+                    >
+                      View Existing Paper
+                    </Link>
+                  )}
+                </div>
+              )}
 
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={handleBack} className="btn btn-outline">Back</button>
