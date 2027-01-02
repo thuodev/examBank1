@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { Modal, ConfirmModal } from '../components/Modal';
 import { SkeletonDetail } from '../components/Skeleton';
+import { PasswordInput } from '../components/PasswordInput';
 import { format } from 'date-fns';
 
 export function Profile() {
@@ -269,9 +270,8 @@ export function Profile() {
 
                 <div>
                   <label htmlFor="edit-currentPassword" className="form-label">Current Password (leave blank to keep)</label>
-                  <input
+                  <PasswordInput
                     id="edit-currentPassword"
-                    type="password"
                     value={editForm.currentPassword}
                     onChange={(e) => setEditForm(prev => ({ ...prev, currentPassword: e.target.value }))}
                     className="form-input"
@@ -281,9 +281,8 @@ export function Profile() {
 
                 <div>
                   <label htmlFor="edit-newPassword" className="form-label">New Password</label>
-                  <input
+                  <PasswordInput
                     id="edit-newPassword"
-                    type="password"
                     value={editForm.newPassword}
                     onChange={(e) => setEditForm(prev => ({ ...prev, newPassword: e.target.value }))}
                     className="form-input"
