@@ -1,10 +1,14 @@
 // Toast notification system
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const addToast = useCallback((message, type = 'info', duration = 5000) => {
     const id = Date.now() + Math.random();
@@ -13,21 +17,19 @@ export function ToastProvider({ children }) {
       setTimeout(() => removeToast(id), duration);
     }
     return id;
-  }, []);
+  }, [removeToast]);
 
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const toast = {
+  const toast = useMemo(() => ({
     success: (msg, d) => addToast(msg, 'success', d),
     error: (msg, d) => addToast(msg, 'error', d),
     info: (msg, d) => addToast(msg, 'info', d),
     warning: (msg, d) => addToast(msg, 'warning', d),
-  };
+  }), [addToast]);
+
+  const contextValue = useMemo(() => ({ toast, toasts, removeToast }), [toast, toasts, removeToast]);
 
   return (
-    <ToastContext.Provider value={{ toast, toasts, removeToast }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       <div className="toast-container" role="region" aria-live="polite" aria-label="Notifications">
         {toasts.map((t) => (
