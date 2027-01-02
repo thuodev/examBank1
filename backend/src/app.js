@@ -15,10 +15,23 @@ import statsRoutes from "./routes/stats.js";
 
 export const app = express();
 
-// CORS configuration
+// CORS configuration (supports comma-separated FRONTEND_URL origins)
+const allowedOrigins = env.frontendUrl
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin: (origin, callback) => {
+      // Allow non-browser requests (no Origin header, e.g., curl / health checks)
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
